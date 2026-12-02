@@ -5,6 +5,14 @@ on:
     tags:
       - 'v*'
 
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag to validate against (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+        type: string
+
 permissions:
   contents: write
 
@@ -29,7 +37,7 @@ jobs:
 
       - name: Verify plugin version
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
         run: |
           PLUGIN_VERSION=$(grep -m 1 '^ \* Version:' \
             dist/order-follow-up-manager/order-follow-up-manager.php | awk '{print $3}')
@@ -39,7 +47,16 @@ jobs:
             exit 1
           fi
 
+      - name: Upload test artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: order-follow-up-manager-test-build
+          path: order-follow-up-manager.zip
+          if-no-files-found: error
+
       - name: Publish GitHub Release
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
