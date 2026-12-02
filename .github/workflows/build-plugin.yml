@@ -1,0 +1,49 @@
+name: Build Plugin Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and Publish Plugin
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Prepare plugin directory
+        run: |
+          mkdir -p dist
+          cp -a wp-content/plugins/order-follow-up-manager dist/
+
+      - name: Create plugin ZIP
+        run: |
+          cd dist
+          zip -r ../order-follow-up-manager.zip order-follow-up-manager
+
+      - name: Verify plugin version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          PLUGIN_VERSION=$(grep -m 1 '^ \* Version:' \
+            dist/order-follow-up-manager/order-follow-up-manager.php | awk '{print $3}')
+
+          if [ "$PLUGIN_VERSION" != "${RELEASE_TAG#v}" ]; then
+            echo "Version mismatch: plugin=$PLUGIN_VERSION, tag=$RELEASE_TAG"
+            exit 1
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Order Follow-up Manager ${{ github.ref_name }}
+          body_path: dist/order-follow-up-manager/CHANGELOG.md
+          files: order-follow-up-manager.zip
+          fail_on_unmatched_files: true
