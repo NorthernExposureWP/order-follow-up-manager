@@ -5,4 +5,7 @@
 /public/wp-content/
 /wp-content/uploads/
 /output.log
+/release-output/
+/woocommerce.10.8.0/
 .phpunit.cache/
+
